@@ -1,0 +1,1194 @@
+<!doctype html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>客製化公仔報價系統</title>
+<style>
+:root{
+  --blue:#007aff; --red:#ff3b30; --gray:#6e6e73; --bg:#f2f2f7; --card:#ffffff;
+  --text:#1c1c1e; --sep:#c6c6c8; --green:#248a3d; --purple:#5856d6;
+  --field:#f2f2f7; --selected-bg:#eef4ff; --header-bg:rgba(255,255,255,.88);
+  --footer-bg:rgba(255,255,255,.95); --chip-bg:#e8f1fe; --danger-bg:#fdeceb;
+  --assistant-bg:linear-gradient(135deg,#eaf3ff 0%,#f1efff 100%);
+  --shadow:0 1px 3px rgba(0,0,0,.06);
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --blue:#0a84ff; --red:#ff453a; --gray:#98989f; --bg:#000000; --card:#1c1c1e;
+    --text:#f5f5f7; --sep:#48484a; --green:#30d158; --purple:#7d7aff;
+    --field:#2c2c2e; --selected-bg:#12283f; --header-bg:rgba(28,28,30,.88);
+    --footer-bg:rgba(28,28,30,.95); --chip-bg:#173a5e; --danger-bg:#3d1a18;
+    --assistant-bg:linear-gradient(135deg,#12283f 0%,#241f4d 100%);
+    --shadow:0 1px 3px rgba(0,0,0,.4);
+  }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+html,body{height:100%}
+body{
+  margin:0;background:var(--bg);color:var(--text);line-height:1.45;
+  display:flex;flex-direction:column;height:100dvh;overflow:hidden;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang TC","Microsoft JhengHei",Roboto,Helvetica,Arial,sans-serif;
+}
+button{font-family:inherit;cursor:pointer}
+input,textarea{font-family:inherit;color:var(--text)}
+
+/* ---------- top bar: category tabs + sync ---------- */
+header{
+  flex:none;z-index:100;background:var(--header-bg);
+  backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  border-bottom:.5px solid var(--sep);
+}
+.topbar-inner{
+  max-width:1120px;margin:0 auto;padding:10px 12px 8px;
+  display:flex;align-items:flex-start;gap:8px;
+}
+.tabs{display:flex;flex-wrap:wrap;gap:5px;flex:1;min-width:0}
+.tab{
+  border:none;background:transparent;color:var(--blue);font-size:14px;font-weight:600;
+  padding:8px 10px;min-height:38px;border-radius:10px;
+}
+.tab.active{background:var(--blue);color:#fff}
+.tab .count{font-size:11px;font-weight:700;opacity:.85;margin-left:2px}
+.sync-wrap{display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex:none}
+.refresh-btn{
+  border:none;background:transparent;color:var(--blue);font-size:14px;font-weight:600;
+  min-height:38px;padding:8px 6px;white-space:nowrap;
+}
+.refresh-btn:disabled{color:var(--gray)}
+.sync-status{font-size:11px;color:var(--gray);white-space:nowrap;padding-right:6px}
+
+/* ---------- layout ---------- */
+main{
+  flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;width:100%;
+  max-width:1120px;margin:0 auto;padding:14px 12px 28px;
+}
+
+/* ---------- quick-match assistant ---------- */
+.assistant{
+  background:var(--assistant-bg);border:1px solid rgba(88,86,214,.18);
+  border-radius:16px;padding:14px;margin-bottom:12px;
+}
+.assistant h2{font-size:15px;margin:0 0 8px;color:var(--purple)}
+.assistant textarea{
+  width:100%;padding:10px 12px;border:1px solid var(--sep);border-radius:12px;
+  font-size:16px;background:var(--card);resize:vertical;min-height:64px;
+}
+.assistant .row{display:flex;gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap}
+.ai-btn{
+  background:var(--purple);color:#fff;border:none;border-radius:12px;
+  padding:11px 18px;min-height:44px;font-weight:700;font-size:14px;
+}
+.ai-status{font-size:13px;color:var(--gray)}
+.ai-status.ok{color:var(--green);font-weight:600}
+.ai-status.err{color:var(--red);font-weight:600}
+.spinner{
+  display:inline-block;width:11px;height:11px;border:2px solid var(--purple);
+  border-top-color:transparent;border-radius:50%;animation:spin .8s linear infinite;
+  margin-right:6px;vertical-align:-1px;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spinner{animation:none}}
+
+.rec-banner{
+  display:none;align-items:center;gap:8px;background:var(--green);color:#fff;
+  padding:10px 12px;font-size:13px;font-weight:600;border-radius:10px;margin-bottom:12px;
+}
+.rec-banner.show{display:flex}
+.rec-banner span{flex:1}
+.rec-banner button{
+  border:none;background:rgba(255,255,255,.22);color:#fff;border-radius:8px;
+  min-width:36px;min-height:36px;font-size:15px;line-height:1;
+}
+
+/* ---------- search ---------- */
+.search-row{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.search-row input{
+  flex:1;min-width:0;padding:10px 12px;border:1px solid var(--sep);border-radius:12px;
+  font-size:16px;background:var(--card);min-height:44px;
+}
+.list-meta{font-size:12px;color:var(--gray);white-space:nowrap}
+
+/* ---------- product cards ---------- */
+.product-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;align-items:start}
+@media (min-width:760px){.product-grid{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}}
+.product-card{
+  background:var(--card);border-radius:14px;padding:10px;display:flex;flex-direction:column;
+  box-shadow:var(--shadow);border:1.5px solid transparent;
+}
+.product-card.selected{border-color:var(--blue);background:var(--selected-bg)}
+.card-head{display:flex;align-items:flex-start;gap:4px}
+.check-label{
+  display:flex;align-items:center;justify-content:center;flex:none;
+  width:36px;height:36px;margin:-6px 0 0 -6px;cursor:pointer;
+}
+.check-label input{width:21px;height:21px;accent-color:var(--blue);margin:0;cursor:pointer}
+.product-name{
+  font-weight:600;font-size:15px;line-height:1.3;word-break:break-word;flex:1;
+  background:none;border:none;color:var(--text);text-align:left;padding:4px 0;min-height:36px;
+}
+.product-name .req{color:var(--red)}
+.card-cat{font-size:11px;color:var(--gray);margin:0 0 6px 30px}
+.price-wrap{display:flex;align-items:center;gap:2px;color:var(--gray);font-size:13px;margin:2px 0 8px 30px}
+.price-input{
+  border:1px solid var(--sep);background:var(--field);border-radius:8px;width:76px;
+  padding:6px 8px;font-size:16px;min-height:38px;font-weight:600;
+}
+.qty-control{
+  display:flex;align-items:center;justify-content:space-between;gap:6px;
+  background:var(--field);border-radius:10px;padding:3px;margin-top:auto;
+}
+.qty-btn{
+  width:42px;height:38px;flex:none;border:none;background:var(--card);border-radius:8px;
+  font-size:18px;font-weight:700;color:var(--blue);box-shadow:var(--shadow);
+}
+.qty-btn:disabled{color:var(--gray);opacity:.5}
+.qty-val{font-weight:700;font-size:15px;text-align:center;min-width:24px}
+.note-wrap{display:none;margin-top:9px;padding-top:8px;border-top:1px dashed var(--sep)}
+.note-wrap.show{display:block}
+.note-input{
+  width:100%;padding:8px 10px;border:1px solid var(--blue);border-radius:9px;
+  font-size:16px;background:var(--card);min-height:42px;
+}
+.tag-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
+.tag-btn,.tag-clear{
+  font-size:12px;border-radius:8px;padding:6px 10px;min-height:34px;font-weight:600;
+}
+.tag-btn{background:var(--chip-bg);color:var(--blue);border:1px solid rgba(0,122,255,.25)}
+.tag-clear{background:var(--danger-bg);color:var(--red);border:1px solid rgba(255,59,48,.25)}
+.empty{grid-column:1/-1;text-align:center;padding:48px 16px;color:var(--gray);font-size:15px}
+
+/* ---------- manual entry ---------- */
+.manual-section{background:var(--card);border-radius:14px;padding:16px;grid-column:1/-1;box-shadow:var(--shadow)}
+.manual-section h2{font-size:16px;margin:0 0 12px}
+.manual-group{margin-bottom:12px}
+.manual-group label{display:block;font-size:13px;color:var(--gray);margin-bottom:4px}
+.manual-group input{
+  width:100%;padding:10px 12px;border:1px solid var(--sep);border-radius:10px;
+  font-size:16px;background:var(--card);min-height:46px;
+}
+.add-btn{
+  width:100%;padding:13px;min-height:48px;background:var(--blue);color:#fff;border:none;
+  border-radius:11px;font-size:15px;font-weight:700;
+}
+.manual-list{margin-top:16px;display:grid;gap:10px}
+@media (min-width:760px){.manual-list{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}}
+.manual-card{border:1.5px dashed var(--blue)}
+.manual-price{font-size:14px;color:var(--gray);margin:2px 0 8px 30px;font-weight:600}
+
+/* ---------- history ---------- */
+.history-note{font-size:13px;color:var(--gray);margin:0 0 12px}
+.history-card{
+  background:var(--card);border-radius:14px;padding:14px 16px;margin-bottom:10px;
+  box-shadow:var(--shadow);border-left:4px solid var(--blue);
+}
+.history-time{font-size:12px;color:var(--gray);margin-bottom:3px}
+.history-title{font-weight:700;font-size:17px}
+.history-items{font-size:13px;color:var(--gray);margin-top:3px;word-break:break-word}
+.history-actions{display:flex;gap:8px;margin-top:11px}
+.history-btn{flex:1;padding:10px 6px;min-height:42px;border-radius:9px;border:none;font-size:13px;font-weight:700}
+.history-btn.quote{background:var(--chip-bg);color:var(--blue)}
+.history-btn.detail{background:var(--danger-bg);color:var(--red)}
+.history-btn.del{background:var(--field);color:var(--gray);flex:0 0 46px}
+
+/* ---------- footer ---------- */
+footer{
+  flex:none;z-index:100;background:var(--footer-bg);
+  backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  border-top:.5px solid var(--sep);
+  padding:10px 14px calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+}
+.footer-inner{max-width:1120px;margin:0 auto}
+.total-row{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:9px}
+.total-label{color:var(--gray);font-size:14px}
+.total-amount{font-size:23px;font-weight:800;color:var(--blue);white-space:nowrap}
+.reset-btn{
+  border:none;background:none;color:var(--gray);font-size:13px;font-weight:600;
+  min-height:38px;padding:8px 4px;white-space:nowrap;
+}
+.action-btns{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.btn{padding:12px 4px;min-height:48px;border:none;border-radius:11px;font-size:14px;font-weight:700;color:#fff;white-space:nowrap}
+.btn-preview{background:var(--text);color:var(--bg)}
+.btn-quote{background:var(--blue)}
+.btn-detail{background:var(--red)}
+
+/* ---------- modal / sheet ---------- */
+.modal-backdrop{
+  position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;z-index:200;
+  justify-content:center;align-items:flex-end;
+}
+.modal-backdrop.show{display:flex}
+.modal-content{
+  background:var(--card);width:100%;max-width:640px;max-height:88dvh;overflow-y:auto;
+  border-radius:20px 20px 0 0;padding:18px 18px calc(20px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+}
+@media (min-width:760px){
+  .modal-backdrop{align-items:center;padding:24px}
+  .modal-content{border-radius:20px}
+}
+.modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.modal-head h2{margin:0;font-size:18px}
+.modal-done{border:none;background:none;color:var(--blue);font-size:16px;font-weight:700;min-height:40px;padding:8px 4px}
+.modal-content h3{font-size:14px;margin:16px 0 6px}
+.modal-content h3:first-of-type{margin-top:0}
+.h-quote{color:var(--blue)} .h-detail{color:var(--red)} .h-raw{color:var(--purple)}
+pre{
+  background:var(--field);padding:12px;border-radius:11px;white-space:pre-wrap;
+  word-break:break-word;font-size:14px;line-height:1.55;margin:0;
+  border:.5px solid var(--sep);font-family:inherit;user-select:text;-webkit-user-select:text;
+}
+pre.raw{background:var(--assistant-bg);border-color:var(--purple)}
+.copy-row{display:flex;gap:8px;margin-top:8px}
+.copy-row .btn{flex:1}
+.greeting-box{
+  display:none;font-size:14px;background:var(--field);padding:12px;border-radius:11px;
+  border:1px dashed var(--purple);margin-top:10px;user-select:text;-webkit-user-select:text;
+}
+.greeting-box.show{display:block}
+.greet-btn{
+  width:100%;padding:11px;min-height:46px;background:var(--purple);color:#fff;border:none;
+  border-radius:11px;font-weight:700;font-size:14px;
+}
+
+/* ---------- confirm + toast ---------- */
+.confirm-backdrop{
+  position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;z-index:400;
+  justify-content:center;align-items:center;padding:24px;
+}
+.confirm-backdrop.show{display:flex}
+.confirm-box{background:var(--card);width:100%;max-width:300px;border-radius:16px;overflow:hidden;text-align:center}
+.confirm-body{padding:22px 18px;font-size:16px;font-weight:600}
+.confirm-footer{display:flex;border-top:.5px solid var(--sep)}
+.confirm-btn{flex:1;padding:14px;min-height:50px;border:none;background:none;font-size:16px;font-weight:600;color:var(--blue)}
+.confirm-btn.cancel{border-right:.5px solid var(--sep)}
+.confirm-btn.danger{color:var(--red)}
+.toast{
+  position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:500;
+  background:rgba(0,0,0,.86);color:#fff;padding:13px 24px;border-radius:26px;
+  font-size:14px;font-weight:600;display:none;text-align:center;max-width:86vw;
+}
+.toast.show{display:block}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="topbar-inner">
+    <nav class="tabs" id="tabs" aria-label="商品分類"></nav>
+    <div class="sync-wrap">
+      <button class="refresh-btn" id="syncBtn" type="button">🔄 同步</button>
+      <span class="sync-status" id="syncStatus">內建清單</span>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="assistant" id="assistantSection">
+    <h2>✨ 快速配單助理</h2>
+    <textarea id="matchInput" placeholder="貼上客戶原始需求或對話內容，例如：要雙人公仔加樂器鋼琴與吉他，字母LOVE…"></textarea>
+    <div class="row">
+      <button class="ai-btn" id="matchBtn" type="button">✨ 幫我配單</button>
+      <span class="ai-status" id="matchStatus" role="status"></span>
+    </div>
+  </section>
+
+  <div class="rec-banner" id="recBanner">
+    <span id="recText"></span>
+    <button type="button" id="recClose" aria-label="關閉建議">✕</button>
+  </div>
+
+  <div class="search-row" id="searchRow">
+    <input type="search" id="searchInput" placeholder="搜尋品名（跨分類）" aria-label="搜尋品名">
+    <span class="list-meta" id="listMeta"></span>
+  </div>
+
+  <div id="productList" class="product-grid"></div>
+</main>
+
+<footer id="mainFooter">
+  <div class="footer-inner">
+    <div class="total-row">
+      <span class="total-label" id="totalLabel">預計總金額（未含運）</span>
+      <span class="total-amount" id="totalPrice">$0</span>
+      <button class="reset-btn" id="resetBtn" type="button">🗑️ 全部重設</button>
+    </div>
+    <div class="action-btns">
+      <button class="btn btn-preview" id="previewBtn" type="button">🔍 預覽確認</button>
+      <button class="btn btn-quote" id="copyQuoteBtn" type="button">📋 複製報價單</button>
+      <button class="btn btn-detail" id="copyDetailBtn" type="button">🔴 複製明細</button>
+    </div>
+  </div>
+</footer>
+
+<div class="modal-backdrop" id="previewModal" role="dialog" aria-modal="true" aria-label="預覽確認">
+  <div class="modal-content">
+    <div class="modal-head">
+      <h2>預覽確認</h2>
+      <button class="modal-done" id="previewDone" type="button">完成</button>
+    </div>
+
+    <div id="rawBox" style="display:none">
+      <h3 class="h-raw">💬 客戶原始需求對照</h3>
+      <pre class="raw" id="previewRaw"></pre>
+    </div>
+
+    <h3 class="h-quote">客戶端（報價單）</h3>
+    <pre id="previewQuote"></pre>
+    <div class="copy-row"><button class="btn btn-quote" id="modalCopyQuote" type="button">📋 複製報價單</button></div>
+
+    <h3 class="h-detail">後台端（商品明細）</h3>
+    <pre id="previewDetail"></pre>
+    <div class="copy-row"><button class="btn btn-detail" id="modalCopyDetail" type="button">🔴 複製商品明細</button></div>
+
+    <h3 class="h-raw">問候語</h3>
+    <button class="greet-btn" id="greetBtn" type="button">✨ 產生溫馨問候語</button>
+    <div class="greeting-box" id="greetingBox"></div>
+    <div class="copy-row" id="greetingCopyRow" style="display:none">
+      <button class="btn btn-preview" id="greetingCopy" type="button">📋 複製問候語</button>
+    </div>
+  </div>
+</div>
+
+<div class="confirm-backdrop" id="confirmModal" role="dialog" aria-modal="true" aria-label="確認重設">
+  <div class="confirm-box">
+    <div class="confirm-body">確定要重設所有內容嗎？</div>
+    <div class="confirm-footer">
+      <button class="confirm-btn cancel" id="confirmCancel" type="button">取消</button>
+      <button class="confirm-btn danger" id="confirmReset" type="button">重設</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+"use strict";
+/* 商品來源：Google Sheet 發佈的 CSV。頁面先用內建清單（2026-12-14 同步）立即開啟，
+   再背景同步最新清單；同步失敗時就用內建清單，不會開天窗。 */
+var SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRQrVM-SFI0nVAueFvsGsRVCkJvwRsATM9F_VG0EWvcNk6Pe_JHX8ZJSVnzwWtD42UIcQZvyOmcYDDl/pub?output=csv";
+var FALLBACK_ROWS = [["主商品", "單人公仔", 1299, ""], ["主商品", "雙人公仔", 2400, ""], ["主商品", "寵物", 350, ""], ["主商品", "玩偶", 350, ""], ["主商品", "簡易玩偶", 300, ""], ["主商品", "小小孩", 550, ""], ["主商品", "大小孩", 780, ""], ["主商品", "三人公仔", 3550, ""], ["主商品", "四人公仔", 4750, ""], ["主商品", "五人公仔", 5800, ""], ["主商品", "六人公仔", 6950, ""], ["主商品", "七人公仔", 8050, ""], ["主商品", "八人公仔", 9200, ""], ["配件", "大數字", 180, ""], ["配件", "小數字", 180, ""], ["配件", "字母", 180, ""], ["配件", "花束", 150, ""], ["配件", "蛋糕", 150, ""], ["配件", "數字", 50, ""], ["配件", "字母", 50, ""], ["配件", "小愛心", 50, ""], ["配件", "包包", 100, ""], ["", "相機", 100, ""], ["配件", "帽子", 50, ""], ["配件", "墨鏡", 50, ""], ["配件", "頭套", 50, ""], ["配件", "車子", 150, ""], ["配件", "髮飾", 50, ""], ["配件", "頭套", 100, ""], ["配件", "樂器(需備註)", 150, "吉他/小提琴"], ["配件", "職業類(需備註)", 150, ""], ["配件", "運動器具(需備註)", 100, "籃球/排球/羽球/網球/棒球"], ["配件", "食物(需備註)", 100, ""], ["配件", "交通工具(需備註)", 150, "汽車、飛機"], ["加購", "禮盒", 49, ""], ["加購", "基礎底座", 280, ""], ["加購", "櫸木戒台", 280, ""], ["加購", "胡桃戒台", 280, ""], ["加購", "2個盲盒", 880, ""], ["", "3個盲盒", 950, ""], ["加購", "4個盲盒", 980, ""], ["加購", "6個盲盒", 1100, ""], ["加購", "雙人盒", 89, ""], ["加購", "單人盒", 50, ""], ["加購", "盒子加大", 50, ""], ["加購", "雙人繪圖費", 450, ""], ["加購", "單人繪圖費", 280, ""], ["其他", "合成費", 50, ""], ["其他", "服裝複雜度", 100, ""], ["其他", "膚色加深", 50, ""], ["其他商品", "單人公仔吊飾", 690, ""], ["其他商品", "雙人公仔吊飾", 1350, ""]];
+
+var allProducts = [];
+var categories = [];
+var currentTab = "";
+var searchQuery = "";
+var selectedItems = {};   /* id -> {id,name,category,price,qty,note,checked,requireNote,tags,isManual} */
+var historyRecords = [];  /* 本次開啟期間的紀錄 */
+var greetingVariant = 0;
+var toastTimer = null;
+
+function $(id){ return document.getElementById(id); }
+function esc(s){
+  return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+  });
+}
+function money(n){ return "$" + Number(n || 0).toLocaleString("zh-TW"); }
+function checkedItems(){
+  return Object.values(selectedItems).filter(function(i){ return i.checked; });
+}
+function productById(id){
+  for (var i = 0; i < allProducts.length; i++) if (allProducts[i].id === id) return allProducts[i];
+  return null;
+}
+/* ---------------- 商品清單載入 / 同步 ---------------- */
+function parseCSV(text){
+  var rows = [], row = [], field = "", inQuotes = false, i, c;
+  for (i = 0; i < text.length; i++){
+    c = text[i];
+    if (inQuotes){
+      if (c === '"'){
+        if (text[i + 1] === '"'){ field += '"'; i++; } else inQuotes = false;
+      } else field += c;
+    } else if (c === '"') inQuotes = true;
+    else if (c === ","){ row.push(field); field = ""; }
+    else if (c === "\n" || c === "\r"){
+      if (c === "\r" && text[i + 1] === "\n") i++;
+      row.push(field); field = ""; rows.push(row); row = [];
+    } else field += c;
+  }
+  if (field !== "" || row.length){ row.push(field); rows.push(row); }
+  return rows;
+}
+
+function rowsToProducts(rows){
+  var products = [], lastCategory = "", seen = {};
+  rows.forEach(function(cols){
+    cols = cols.map(function(x){ return String(x || "").trim(); });
+    if (cols.length < 3) return;
+    var cat = cols[0], rawName = cols[1];
+    if (!rawName) return;
+    if (cat === "分類" && rawName === "品名") return;          /* 表頭 */
+    if (!cat) cat = lastCategory;                              /* 合併儲存格：沿用上一列分類 */
+    if (!cat) return;
+    lastCategory = cat;
+    var price = parseInt(String(cols[2]).replace(/[^0-9]/g, ""), 10) || 0;
+    var tags = [];
+    if (cols[3]) tags = cols[3].split(/[/、\s]+/).filter(function(t){ return t.length > 0; });
+    var requireNote = rawName.indexOf("*") >= 0 || rawName.indexOf("(需備註)") >= 0 || rawName.indexOf("（需備註）") >= 0;
+    var displayName = rawName.replace(/\*/g, "").replace(/\(需備註\)/g, "").replace(/（需備註）/g, "").trim();
+    if (!displayName) return;
+    var key = cat + "|" + displayName + "|" + price;
+    seen[key] = (seen[key] || 0) + 1;
+    products.push({
+      id: "p-" + key + (seen[key] > 1 ? "#" + seen[key] : ""),
+      category: cat, displayName: displayName, price: price,
+      requireNote: requireNote, tags: tags
+    });
+  });
+  return products;
+}
+
+function setProducts(products){
+  allProducts = products;
+  categories = [];
+  products.forEach(function(p){
+    if (categories.indexOf(p.category) < 0) categories.push(p.category);
+  });
+  if (currentTab !== "CUSTOM" && currentTab !== "HISTORY" && categories.indexOf(currentTab) < 0){
+    currentTab = categories[0] || "CUSTOM";
+  }
+  renderTabs();
+  renderProducts();
+  updateTotal();
+}
+
+function syncFromSheet(manual){
+  var btn = $("syncBtn"), status = $("syncStatus");
+  btn.disabled = true;
+  status.textContent = "同步中…";
+  fetch(SHEET_CSV_URL + "&t=" + Date.now(), { cache: "no-store" })
+    .then(function(r){
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.text();
+    })
+    .then(function(text){
+      var products = rowsToProducts(parseCSV(text));
+      if (!products.length) throw new Error("empty");
+      setProducts(products);
+      var now = new Date();
+      var hh = String(now.getHours()).padStart(2, "0");
+      var mm = String(now.getMinutes()).padStart(2, "0");
+      status.textContent = "已同步 " + hh + ":" + mm;
+      if (manual) showToast("資料已同步（" + products.length + " 項）");
+    })
+    .catch(function(){
+      status.textContent = "內建清單 12/14";
+      if (manual) showToast("同步失敗，先用內建清單");
+    })
+    .then(function(){ btn.disabled = false; });
+}
+
+/* ---------------- 分頁 ---------------- */
+function selectedCountInCategory(cat){
+  return checkedItems().filter(function(i){ return i.category === cat; }).length;
+}
+function renderTabs(){
+  var html = categories.map(function(cat){
+    var n = selectedCountInCategory(cat);
+    return '<button type="button" class="tab' + (cat === currentTab ? " active" : "") +
+      '" data-tab="' + esc(cat) + '">' + esc(cat) +
+      (n ? '<span class="count">●' + n + "</span>" : "") + "</button>";
+  }).join("");
+  var manualN = checkedItems().filter(function(i){ return i.isManual; }).length;
+  html += '<button type="button" class="tab' + (currentTab === "CUSTOM" ? " active" : "") +
+    '" data-tab="CUSTOM">➕ 手動' + (manualN ? '<span class="count">●' + manualN + "</span>" : "") + "</button>";
+  html += '<button type="button" class="tab' + (currentTab === "HISTORY" ? " active" : "") +
+    '" data-tab="HISTORY">💾 歷史記錄' +
+    (historyRecords.length ? '<span class="count">' + historyRecords.length + "</span>" : "") + "</button>";
+  $("tabs").innerHTML = html;
+}
+function switchTab(cat){
+  currentTab = cat;
+  renderTabs();
+  var isHistory = cat === "HISTORY";
+  $("assistantSection").style.display = isHistory ? "none" : "";
+  $("searchRow").style.display = (isHistory || cat === "CUSTOM") ? "none" : "";
+  $("mainFooter").style.display = isHistory ? "none" : "";
+  if (isHistory) hideRecommendation();
+  renderProducts();
+}
+
+/* ---------------- 商品卡片 ---------------- */
+function cardHtml(p, showCategory){
+  var item = selectedItems[p.id];
+  var checked = !!(item && item.checked);
+  var qty = item ? item.qty : 1;
+  var price = item ? item.price : p.price;
+  var note = item ? item.note : "";
+  var tagsHtml = (p.tags || []).map(function(tag){
+    return '<button type="button" class="tag-btn" data-action="tag" data-id="' + esc(p.id) +
+      '" data-tag="' + esc(tag) + '">+' + esc(tag) + "</button>";
+  }).join("");
+  return '<div class="product-card' + (checked ? " selected" : "") + '" data-card="' + esc(p.id) + '">' +
+    '<div class="card-head">' +
+      '<label class="check-label"><input type="checkbox" data-action="toggle" data-id="' + esc(p.id) + '"' +
+        (checked ? " checked" : "") + ' aria-label="選取 ' + esc(p.displayName) + '"></label>' +
+      '<button type="button" class="product-name" data-action="name" data-id="' + esc(p.id) + '">' +
+        esc(p.displayName) + (p.requireNote ? ' <span class="req">*</span>' : "") + "</button>" +
+    "</div>" +
+    (showCategory ? '<div class="card-cat">' + esc(p.category) + "</div>" : "") +
+    '<div class="price-wrap">單價 $<input type="number" inputmode="numeric" class="price-input" data-action="price" data-id="' +
+      esc(p.id) + '" value="' + price + '" aria-label="' + esc(p.displayName) + ' 單價"></div>' +
+    qtyControlHtml(p.id, qty) +
+    '<div class="note-wrap' + (checked ? " show" : "") + '" data-note-wrap="' + esc(p.id) + '">' +
+      '<input type="text" class="note-input" data-action="note" data-id="' + esc(p.id) +
+        '" placeholder="細項（例：小提琴*2 或 吉他.鋼琴）" value="' + esc(note) + '">' +
+      '<div class="tag-row">' + tagsHtml +
+        '<button type="button" class="tag-clear" data-action="clear-note" data-id="' + esc(p.id) + '">✕ 清除</button>' +
+      "</div>" +
+    "</div>" +
+  "</div>";
+}
+function qtyControlHtml(id, qty){
+  return '<div class="qty-control">' +
+    '<button type="button" class="qty-btn" data-action="qty" data-id="' + esc(id) + '" data-delta="-1"' +
+      (qty <= 1 ? " disabled" : "") + ' aria-label="減少數量">−</button>' +
+    '<span class="qty-val" data-qty-val="' + esc(id) + '">' + qty + "</span>" +
+    '<button type="button" class="qty-btn" data-action="qty" data-id="' + esc(id) + '" data-delta="1" aria-label="增加數量">+</button>' +
+  "</div>";
+}
+
+function renderProducts(){
+  var list = $("productList");
+  if (currentTab === "HISTORY"){
+    list.className = "";
+    renderHistory(list);
+    return;
+  }
+  if (currentTab === "CUSTOM"){
+    list.className = "product-grid";
+    renderManualForm(list);
+    return;
+  }
+  list.className = "product-grid";
+  var q = searchQuery.trim().toLowerCase();
+  var items, showCategory = false;
+  if (q){
+    items = allProducts.filter(function(p){
+      return p.displayName.toLowerCase().indexOf(q) >= 0 ||
+             p.category.toLowerCase().indexOf(q) >= 0 ||
+             (p.tags || []).join(" ").toLowerCase().indexOf(q) >= 0;
+    });
+    showCategory = true;
+    $("listMeta").textContent = "找到 " + items.length + " 項";
+  } else {
+    items = allProducts.filter(function(p){ return p.category === currentTab; });
+    $("listMeta").textContent = items.length + " 項";
+  }
+  list.innerHTML = items.length
+    ? items.map(function(p){ return cardHtml(p, showCategory); }).join("")
+    : '<div class="empty">' + (q ? "找不到「" + esc(searchQuery.trim()) + "」" : "這個分類目前沒有商品") + "</div>";
+}
+
+/* ---------------- 手動品項 ---------------- */
+function renderManualForm(container){
+  container.innerHTML =
+    '<div class="manual-section">' +
+      "<h2>手動加入臨時品項</h2>" +
+      '<div class="manual-group"><label for="mName">品名</label>' +
+        '<input type="text" id="mName" placeholder="例如：樂器 / 特殊加工"></div>' +
+      '<div class="manual-group"><label for="mPrice">單價</label>' +
+        '<input type="number" inputmode="numeric" id="mPrice" placeholder="0"></div>' +
+      '<div class="manual-group"><label for="mNote">詳細備註</label>' +
+        '<input type="text" id="mNote" placeholder="例如：小提琴*2 或 吉他.鋼琴"></div>' +
+      '<button type="button" class="add-btn" id="mAdd">加入清單</button>' +
+      '<div class="manual-list" id="manualList"></div>' +
+    "</div>";
+  $("mAdd").addEventListener("click", addManualItem);
+  renderManualList();
+}
+function renderManualList(){
+  var list = $("manualList");
+  if (!list) return;
+  var manual = Object.values(selectedItems).filter(function(i){ return i.isManual; });
+  list.innerHTML = manual.map(function(item){
+    return '<div class="product-card manual-card' + (item.checked ? " selected" : "") + '" data-card="' + esc(item.id) + '">' +
+      '<div class="card-head">' +
+        '<label class="check-label"><input type="checkbox" data-action="toggle" data-id="' + esc(item.id) + '"' +
+          (item.checked ? " checked" : "") + ' aria-label="選取 ' + esc(item.name) + '"></label>' +
+        '<button type="button" class="product-name" data-action="name" data-id="' + esc(item.id) + '">' + esc(item.name) + "</button>" +
+      "</div>" +
+      '<div class="manual-price">單價 ' + money(item.price) + "</div>" +
+      qtyControlHtml(item.id, item.qty) +
+      '<div class="note-wrap show" data-note-wrap="' + esc(item.id) + '">' +
+        '<input type="text" class="note-input" data-action="note" data-id="' + esc(item.id) +
+          '" placeholder="備註細項" value="' + esc(item.note || "") + '">' +
+        '<div class="tag-row"><button type="button" class="tag-clear" data-action="clear-note" data-id="' +
+          esc(item.id) + '">✕ 清除</button></div>' +
+      "</div>" +
+    "</div>";
+  }).join("");
+}
+function addManualItem(){
+  var name = $("mName").value.trim();
+  var price = parseInt($("mPrice").value, 10);
+  var note = $("mNote").value.trim();
+  if (!name){ showToast("請先填品名"); $("mName").focus(); return; }
+  if (isNaN(price)){ showToast("請先填單價"); $("mPrice").focus(); return; }
+  var id = "m-" + Date.now();
+  selectedItems[id] = {
+    id: id, name: name, category: "手動", price: price, qty: 1, note: note,
+    checked: true, requireNote: false, tags: [], isManual: true
+  };
+  $("mName").value = ""; $("mPrice").value = ""; $("mNote").value = "";
+  renderManualList(); renderTabs(); updateTotal();
+  showToast("已加入「" + name + "」");
+}
+
+/* ---------------- 選取狀態 ---------------- */
+function ensureItem(id){
+  if (selectedItems[id]) return selectedItems[id];
+  var p = productById(id);
+  if (!p) return null;
+  selectedItems[id] = {
+    id: id, name: p.displayName, category: p.category, price: p.price, qty: 1,
+    note: "", checked: false, requireNote: p.requireNote, tags: p.tags || [], isManual: false
+  };
+  return selectedItems[id];
+}
+function setChecked(id, checked){
+  var item = ensureItem(id);
+  if (!item) return;
+  item.checked = checked;
+  var card = document.querySelector('[data-card="' + CSS.escape(id) + '"]');
+  if (card){
+    card.classList.toggle("selected", checked);
+    var box = card.querySelector('input[type="checkbox"]');
+    if (box) box.checked = checked;
+    var wrap = card.querySelector("[data-note-wrap]");
+    if (wrap && !item.isManual) wrap.classList.toggle("show", checked);
+  }
+  renderTabs(); updateTotal(); updateRecommendation();
+}
+function updateQty(id, delta){
+  var item = ensureItem(id);
+  if (!item) return;
+  item.qty = Math.max(1, item.qty + delta);
+  var val = document.querySelector('[data-qty-val="' + CSS.escape(id) + '"]');
+  if (val){
+    val.textContent = item.qty;
+    var minus = val.parentElement.querySelector('[data-delta="-1"]');
+    if (minus) minus.disabled = item.qty <= 1;
+  }
+  updateTotal();
+}
+function setNote(id, note){
+  var item = ensureItem(id);
+  if (!item) return;
+  item.note = note;
+  var input = document.querySelector('.note-input[data-id="' + CSS.escape(id) + '"]');
+  if (input && input.value !== note) input.value = note;
+}
+function appendTag(id, tag){
+  var item = ensureItem(id);
+  if (!item) return;
+  setNote(id, item.note ? item.note + "." + tag : tag);
+}
+function updateTotal(){
+  var total = 0, count = 0;
+  checkedItems().forEach(function(i){ total += i.price * i.qty; count++; });
+  $("totalPrice").textContent = money(total);
+  $("totalLabel").textContent = count
+    ? "預計總金額（未含運）・已選 " + count + " 項"
+    : "預計總金額（未含運）";
+  return total;
+}
+function clearAll(){
+  selectedItems = {};
+  $("matchInput").value = "";
+  setMatchStatus("", "");
+  hideRecommendation();
+  renderTabs(); renderProducts(); updateTotal();
+  showToast("系統已重設");
+}
+
+/* ---------------- 報價單 / 商品明細（格式沿用原程式） ---------------- */
+function generateQuoteText(){
+  var text = "【客製化公仔報價單】\n\n＊請核對是否有遺漏/錯誤\n＊若需要增減物品，請一併告知\n\n";
+  var total = 0, hasItems = false, missingNote = false;
+  checkedItems().forEach(function(item){
+    var sub = item.price * item.qty;
+    var displayName = item.name + " x" + item.qty;
+    if (item.requireNote){
+      if (!item.note || !item.note.trim()){
+        missingNote = true;
+        displayName += "（未填寫細項）";
+      } else {
+        displayName += "（" + item.note.replace(/[,，/]/g, ".") + "）";
+      }
+    }
+    text += "・" + displayName + " ：" + money(sub) + "\n";
+    total += sub; hasItems = true;
+  });
+  if (!hasItems) return "尚未選擇項目";
+  if (missingNote) showToast("⚠️ 有項目未填寫細項備註");
+  text += "\n-------------------------------------------------\n✅ 總計金額：" + money(total) +
+    "\n\n🚚 運費結帳系統會自動加上\n • 7-11超取60元 / 宅配130元起\n • 滿 3600 超取免運\n\n＊若需要增減物品，請一併告知";
+  return text;
+}
+function formatDetailItem(item){
+  var rawNote = (item.note || "").trim();
+  if (!rawNote){
+    var base = item.qty > 1 ? item.name + "*" + item.qty : item.name;
+    return item.requireNote ? base + "-未填寫細項" : base;
+  }
+  var cleanNote = rawNote.replace(/[,，/.]/g, "&");
+  var isSingleSameItem = /^[一-鿿a-zA-Z0-9]+[*xX×]\d+$/.test(rawNote);
+  if (isSingleSameItem) return item.name + "-" + cleanNote;
+  var qtyStr = item.qty > 1 ? "*" + item.qty : "";
+  return item.name + qtyStr + "-" + cleanNote;
+}
+function generateDetailText(){
+  var mainNames = [], addonNames = [], total = 0;
+  checkedItems().forEach(function(item){
+    total += item.price * item.qty;
+    if (item.category === "其他") return;
+    var formatted = formatDetailItem(item);
+    if (item.category === "加購") addonNames.push(formatted);
+    else mainNames.push(formatted);
+  });
+  if (!mainNames.length && !addonNames.length && total === 0) return "尚未選擇項目";
+  var nameStr = mainNames.join("/");
+  if (addonNames.length) nameStr += "（" + addonNames.join("/") + "）";
+  return "【商品名稱請直接複製貼上👉🏼付款連結】\n\n商品名稱：" + nameStr +
+    "\nIG帳號：（請複製填寫）\n金額：$" + total;
+}
+
+/* ---------------- 歷史記錄（本次開啟期間） ---------------- */
+function saveToHistory(){
+  var quote = generateQuoteText();
+  if (quote === "尚未選擇項目") return;
+  var detail = generateDetailText();
+  var latest = historyRecords[0];
+  if (latest && latest.quote === quote && latest.detail === detail) return;
+  historyRecords.unshift({
+    id: Date.now(),
+    time: new Date().toLocaleString("zh-TW", { hour12: false }),
+    total: $("totalPrice").textContent,
+    items: checkedItems().map(function(i){ return i.name + " x" + i.qty; }).join("、"),
+    quote: quote, detail: detail
+  });
+  if (historyRecords.length > 50) historyRecords.pop();
+  renderTabs();
+}
+function renderHistory(container){
+  if (!historyRecords.length){
+    container.innerHTML = '<div class="empty">尚無歷史記錄<br><span style="font-size:13px">預覽或複製報價後會自動記在這裡</span></div>';
+    return;
+  }
+  container.innerHTML =
+    '<p class="history-note">紀錄保留在這次開啟期間，關閉頁面後會消失，需要留存請複製下來。</p>' +
+    historyRecords.map(function(rec){
+      return '<div class="history-card">' +
+        '<div class="history-time">' + esc(rec.time) + "</div>" +
+        '<div class="history-title">總額 ' + esc(rec.total) + "</div>" +
+        (rec.items ? '<div class="history-items">' + esc(rec.items) + "</div>" : "") +
+        '<div class="history-actions">' +
+          '<button type="button" class="history-btn quote" data-history-copy="quote" data-id="' + rec.id + '">📋 複製報價單</button>' +
+          '<button type="button" class="history-btn detail" data-history-copy="detail" data-id="' + rec.id + '">🔴 複製明細</button>' +
+          '<button type="button" class="history-btn del" data-history-del="' + rec.id + '" aria-label="刪除這筆紀錄">🗑️</button>' +
+        "</div></div>";
+    }).join("");
+}
+
+/* ---------------- 複製 / 提示 ---------------- */
+function copyText(text, doneMsg){
+  function fallback(){
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.focus(); ta.select();
+    var ok = false;
+    try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+    document.body.removeChild(ta);
+    showToast(ok ? (doneMsg || "內容已複製") : "複製失敗，請長按文字手動複製");
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(function(){
+      showToast(doneMsg || "內容已複製");
+    }, fallback);
+  } else fallback();
+}
+function showToast(msg){
+  var t = $("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 1900);
+}
+function copyQuote(){
+  if (!checkedItems().length){ showToast("尚未選擇項目"); return; }
+  saveToHistory();
+  copyText(generateQuoteText(), "報價單已複製");
+}
+function copyDetail(){
+  if (!checkedItems().length){ showToast("尚未選擇項目"); return; }
+  saveToHistory();
+  copyText(generateDetailText(), "商品明細已複製");
+}
+
+/* ---------------- 預覽 ---------------- */
+function showPreview(){
+  if (!checkedItems().length){ showToast("尚未選擇項目"); return; }
+  saveToHistory();
+  $("previewQuote").textContent = generateQuoteText();
+  $("previewDetail").textContent = generateDetailText();
+  $("greetingBox").classList.remove("show");
+  $("greetingBox").textContent = "";
+  $("greetingCopyRow").style.display = "none";
+  var raw = $("matchInput").value.trim();
+  $("rawBox").style.display = raw ? "" : "none";
+  if (raw) $("previewRaw").textContent = raw;
+  $("previewModal").classList.add("show");
+}
+function closePreview(){ $("previewModal").classList.remove("show"); }
+
+function generateGreeting(){
+  var items = checkedItems();
+  var raw = $("matchInput").value;
+  var occasion = "";
+  var occasions = ["生日", "婚禮", "結婚", "紀念日", "情人節", "畢業", "聖誕", "母親節", "父親節", "週年"];
+  for (var i = 0; i < occasions.length; i++){
+    if (raw.indexOf(occasions[i]) >= 0){ occasion = occasions[i]; break; }
+  }
+  var main = items.filter(function(x){ return x.category === "主商品" || x.category === "其他商品"; })[0] || items[0];
+  var mainName = main ? main.name : "客製化公仔";
+  var templates = [
+    "您好～謝謝您喜歡我們的" + mainName + (occasion ? "，這份" + occasion + "禮物" : "") +
+      "已經幫您整理好報價了，請幫我核對品項有沒有遺漏或需要調整的地方，有任何想法都可以直接告訴我喔！",
+    "哈囉您好，報價單整理好囉！" + (occasion ? "希望這份" + occasion + "驚喜" : "這份專屬的" + mainName) +
+      "能讓收到的人很開心～品項確認沒問題的話，再麻煩您回覆我，我就幫您安排製作。",
+    "您好，感謝您的詢問！以下是這次" + mainName + "的報價明細，若想增減配件或調整細節，隨時跟我說都可以，確認後我們就會開始為您製作。"
+  ];
+  var text = templates[greetingVariant % templates.length];
+  greetingVariant++;
+  var box = $("greetingBox");
+  box.textContent = text;
+  box.classList.add("show");
+  $("greetingCopyRow").style.display = "";
+  $("greetBtn").textContent = "✨ 換一句問候語";
+}
+
+/* ---------------- 加購建議 ---------------- */
+function hideRecommendation(){ $("recBanner").classList.remove("show"); }
+function updateRecommendation(){
+  var items = checkedItems();
+  var hasMain = items.some(function(i){ return i.category === "主商品" || i.category === "其他商品"; });
+  var hasAddon = items.some(function(i){ return i.category === "加購"; });
+  var hasGiftBox = items.some(function(i){ return i.name.indexOf("禮盒") >= 0 || i.name.indexOf("盒") >= 0; });
+  var text = "";
+  if (hasMain && !hasAddon) text = "💡 建議詢問客人是否加購禮盒（$49）或基礎底座（$280）";
+  else if (hasMain && !hasGiftBox) text = "💡 還沒選盒子，可詢問客人是否需要禮盒或盲盒包裝";
+  if (text && currentTab !== "HISTORY"){
+    $("recText").textContent = text;
+    $("recBanner").classList.add("show");
+  } else hideRecommendation();
+}
+
+/* ---------------- 快速配單（本機關鍵字比對，不需 API Key） ---------------- */
+var NOTE_GROUPS = [
+  { product: "樂器", words: ["烏克麗麗","薩克斯風","小提琴","大提琴","電子琴","鋼琴","吉他","長笛","小號","古箏","琵琶","二胡","貝斯","口琴","爵士鼓","鼓"] },
+  { product: "運動器具", words: ["羽毛球","乒乓球","高爾夫","籃球","排球","羽球","網球","棒球","足球","桌球","滑板","衝浪板","拳擊手套"] },
+  { product: "交通工具", words: ["腳踏車","自行車","機車","汽車","跑車","飛機","火車","公車","捷運","輪船","船"] },
+  { product: "食物", words: ["珍珠奶茶","甜甜圈","冰淇淋","漢堡","披薩","壽司","拉麵","奶茶","咖啡","麵包","啤酒","紅酒"] },
+  { product: "職業類", words: ["消防員","護理師","工程師","空服員","醫生","護士","警察","老師","廚師","律師","機師","軍人","教練"] }
+];
+var SYNONYMS = [
+  { re: /情侶|兩個人|2個人|二人/, name: "雙人公仔" },
+  { re: /三個人|3個人/, name: "三人公仔" },
+  { re: /四個人|4個人/, name: "四人公仔" },
+  { re: /五個人|5個人/, name: "五人公仔" },
+  { re: /狗狗|小狗|貓咪|小貓|兔子|倉鼠|柴犬|柯基|貴賓狗|英短|美短/, name: "寵物" },
+  { re: /小寶寶|嬰兒|寶寶/, name: "小小孩" },
+  { re: /吊飾/, name: "單人公仔吊飾" }
+];
+var CN_NUM = { "一":1,"二":2,"兩":2,"三":3,"四":4,"五":5,"六":6,"七":7,"八":8,"九":9,"十":10 };
+function numVal(s){ return /^\d+$/.test(s) ? parseInt(s, 10) : (CN_NUM[s] || 1); }
+function findProduct(name, price){
+  var found = null;
+  allProducts.forEach(function(p){
+    if (p.displayName === name && (price == null || p.price === price) && !found) found = p;
+  });
+  return found;
+}
+function parseQtyAround(text, start, end){
+  var suffix = text.slice(end, end + 9);
+  var m = suffix.match(/^\s*[xX×*]\s*(\d+)/) || suffix.match(/^\s*(\d+)\s*(?:個|隻|組|份|對)/);
+  if (m) return Math.max(1, parseInt(m[1], 10));
+  var prefix = text.slice(Math.max(0, start - 8), start);
+  m = prefix.match(/(\d+|[一二兩三四五六七八九十])\s*(?:個|隻|組|份|對)?\s*$/);
+  if (m && !/\d{4}$/.test(prefix)) return Math.max(1, numVal(m[1]));
+  return 1;
+}
+function setMatchStatus(msg, kind){
+  var el = $("matchStatus");
+  el.textContent = msg;
+  el.className = "ai-status" + (kind ? " " + kind : "");
+}
+
+function runMatcher(){
+  var text = $("matchInput").value.trim();
+  if (!text){ setMatchStatus("請先貼上客戶需求", "err"); $("matchInput").focus(); return; }
+  if (!allProducts.length){ setMatchStatus("商品清單還沒載入，請按右上角同步", "err"); return; }
+
+  var consumed = [];
+  function overlaps(s, e){
+    return consumed.some(function(r){ return s < r[1] && e > r[0]; });
+  }
+  function consume(s, e){ consumed.push([s, e]); }
+
+  var matched = {};   /* id -> {product, qty, notes[]} */
+  function addMatch(product, qty, note){
+    if (!product) return;
+    var entry = matched[product.id] || { product: product, qty: 0, notes: [] };
+    entry.qty = Math.max(entry.qty, qty || 1);
+    if (note) note.split(".").forEach(function(part){
+      if (part && entry.notes.indexOf(part) < 0) entry.notes.push(part);
+    });
+    matched[product.id] = entry;
+  }
+
+  /* 1) 字母：4–5 個用 $180 包套，1–3 個用單個 $50 */
+  var letterDone = false;
+  var letterMatch = text.match(/(?:字母|英文)\s*[:：]?\s*([A-Za-z]{1,10})/);
+  if (!letterMatch){
+    var bare = text.match(/\b([A-Z]{3,8})\b/);
+    if (bare && ["LINE","INSTAGRAM"].indexOf(bare[1]) < 0) letterMatch = bare;
+  }
+  if (letterMatch){
+    var letters = letterMatch[1];
+    var ls = text.indexOf(letterMatch[0]);
+    consume(ls, ls + letterMatch[0].length);
+    if (letters.length >= 4 && letters.length <= 5){
+      addMatch(findProduct("字母", 180) || findProduct("字母"), 1, letters);
+    } else {
+      addMatch(findProduct("字母", 50) || findProduct("字母"), letters.length, letters);
+    }
+    letterDone = true;
+  }
+
+  /* 2) 數字：4–5 個用 $180 包套（大數字），1–3 個用單個 $50 */
+  var digitDone = false;
+  var digitMatch = text.match(/(?:數字|日期|年份|號碼)\s*[:：]?\s*(\d{1,10})/);
+  if (digitMatch){
+    var digits = digitMatch[1];
+    var ds = text.indexOf(digitMatch[0]);
+    consume(ds, ds + digitMatch[0].length);
+    if (digits.length >= 4 && digits.length <= 5){
+      addMatch(findProduct("大數字", 180) || findProduct("數字"), 1, digits);
+    } else {
+      addMatch(findProduct("數字", 50) || findProduct("數字"), digits.length, digits);
+    }
+    digitDone = true;
+  }
+
+  /* 3) 盲盒數量（2/3/4/6 個盲盒） */
+  var blind = text.match(/(\d+|[一二兩三四五六])\s*個?\s*盲盒/) || text.match(/盲盒\s*[xX×*]?\s*(\d+)\s*個?/);
+  if (blind){
+    var blindQty = numVal(blind[1]);
+    var blindProduct = findProduct(blindQty + "個盲盒");
+    if (blindProduct){
+      var bs = text.indexOf(blind[0]);
+      consume(bs, bs + blind[0].length);
+      addMatch(blindProduct, 1, "");
+    }
+  }
+
+  /* 4) 需備註大類：樂器 / 運動器具 / 交通工具 / 食物 / 職業類 */
+  NOTE_GROUPS.forEach(function(group){
+    var parts = [], totalQty = 0;
+    group.words.forEach(function(word){
+      var idx = 0;
+      while (true){
+        idx = text.indexOf(word, idx);
+        if (idx < 0) break;
+        if (!overlaps(idx, idx + word.length)){
+          var q = parseQtyAround(text, idx, idx + word.length);
+          parts.push(q > 1 ? word + "*" + q : word);
+          totalQty += q;
+          consume(idx, idx + word.length);
+        }
+        idx += word.length;
+      }
+    });
+    if (parts.length){
+      addMatch(findProduct(group.product), totalQty, parts.join("."));
+      var nameIdx = text.indexOf(group.product);
+      if (nameIdx >= 0) consume(nameIdx, nameIdx + group.product.length);
+    }
+  });
+
+  /* 5) 同義詞 */
+  SYNONYMS.forEach(function(syn){
+    var m = syn.re.exec(text);
+    if (m && !overlaps(m.index, m.index + m[0].length)){
+      var p = findProduct(syn.name);
+      if (p && !matched[p.id]){
+        addMatch(p, parseQtyAround(text, m.index, m.index + m[0].length), "");
+        consume(m.index, m.index + m[0].length);
+      }
+    }
+  });
+
+  /* 6) 品名直接比對（長品名優先，避免「單人公仔」吃掉「單人公仔吊飾」） */
+  var sorted = allProducts.slice().sort(function(a, b){
+    return b.displayName.length - a.displayName.length || a.price - b.price;
+  });
+  sorted.forEach(function(p){
+    if (matched[p.id]) return;
+    if (letterDone && p.displayName === "字母") return;
+    if (digitDone && (p.displayName === "數字" || p.displayName === "大數字" || p.displayName === "小數字")) return;
+    var idx = text.indexOf(p.displayName);
+    while (idx >= 0 && overlaps(idx, idx + p.displayName.length)){
+      idx = text.indexOf(p.displayName, idx + 1);
+    }
+    if (idx >= 0){
+      addMatch(p, parseQtyAround(text, idx, idx + p.displayName.length), "");
+      consume(idx, idx + p.displayName.length);
+    }
+  });
+
+  /* 7) 快捷標籤比對（未來試算表新增標籤時自動生效） */
+  allProducts.forEach(function(p){
+    if (matched[p.id] || !(p.tags || []).length) return;
+    var parts = [];
+    p.tags.forEach(function(tag){
+      var idx = text.indexOf(tag);
+      if (idx >= 0 && !overlaps(idx, idx + tag.length)){
+        parts.push(tag);
+        consume(idx, idx + tag.length);
+      }
+    });
+    if (parts.length) addMatch(p, parts.length, parts.join("."));
+  });
+
+  var entries = Object.values(matched);
+  if (!entries.length){
+    setMatchStatus("找不到對應的商品，請確認品名或手動勾選", "err");
+    return;
+  }
+  entries.forEach(function(entry){
+    var existed = !!selectedItems[entry.product.id];
+    var item = ensureItem(entry.product.id);
+    item.checked = true;
+    item.qty = entry.qty;
+    if (!existed) item.price = entry.product.price;
+    if (entry.notes.length){
+      var merged = (item.note ? item.note.split(".") : []).concat(entry.notes);
+      item.note = merged.filter(function(v, i){ return v && merged.indexOf(v) === i; }).join(".");
+    }
+  });
+  renderTabs(); renderProducts(); updateTotal(); updateRecommendation();
+  var names = entries.map(function(e){ return e.product.displayName; }).join("、");
+  var missing = entries.filter(function(e){
+    return e.product.requireNote && !selectedItems[e.product.id].note;
+  }).map(function(e){ return e.product.displayName; });
+  setMatchStatus("✅ 已配單 " + entries.length + " 項：" + names +
+    (missing.length ? "（" + missing.join("、") + " 記得填細項）" : ""), "ok");
+}
+
+/* ---------------- 事件 ---------------- */
+$("tabs").addEventListener("click", function(e){
+  var btn = e.target.closest("[data-tab]");
+  if (btn) switchTab(btn.getAttribute("data-tab"));
+});
+$("syncBtn").addEventListener("click", function(){ syncFromSheet(true); });
+$("matchBtn").addEventListener("click", runMatcher);
+$("recClose").addEventListener("click", hideRecommendation);
+$("searchInput").addEventListener("input", function(e){
+  searchQuery = e.target.value;
+  renderProducts();
+});
+
+$("productList").addEventListener("click", function(e){
+  var copyBtn = e.target.closest("[data-history-copy]");
+  if (copyBtn){
+    var rec = historyRecords.filter(function(r){ return r.id === Number(copyBtn.getAttribute("data-id")); })[0];
+    if (rec) copyText(rec[copyBtn.getAttribute("data-history-copy")]);
+    return;
+  }
+  var delBtn = e.target.closest("[data-history-del]");
+  if (delBtn){
+    var delId = Number(delBtn.getAttribute("data-history-del"));
+    historyRecords = historyRecords.filter(function(r){ return r.id !== delId; });
+    renderTabs(); renderProducts();
+    showToast("已刪除這筆紀錄");
+    return;
+  }
+  var el = e.target.closest("[data-action]");
+  if (!el) return;
+  var id = el.getAttribute("data-id");
+  var action = el.getAttribute("data-action");
+  if (action === "qty") updateQty(id, Number(el.getAttribute("data-delta")));
+  else if (action === "tag"){ ensureItem(id); setChecked(id, true); appendTag(id, el.getAttribute("data-tag")); }
+  else if (action === "clear-note") setNote(id, "");
+  else if (action === "name"){
+    var item = ensureItem(id);
+    if (item) setChecked(id, !item.checked);
+  }
+});
+$("productList").addEventListener("change", function(e){
+  var el = e.target.closest("[data-action]");
+  if (!el) return;
+  var id = el.getAttribute("data-id");
+  if (el.getAttribute("data-action") === "toggle") setChecked(id, el.checked);
+  if (el.getAttribute("data-action") === "price"){
+    var item = ensureItem(id);
+    if (item){ item.price = parseInt(el.value, 10) || 0; el.value = item.price; updateTotal(); }
+  }
+});
+$("productList").addEventListener("input", function(e){
+  var el = e.target.closest("[data-action]");
+  if (!el) return;
+  var id = el.getAttribute("data-id");
+  if (el.getAttribute("data-action") === "note"){
+    var item = ensureItem(id);
+    if (item) item.note = el.value;
+  }
+  if (el.getAttribute("data-action") === "price"){
+    var pItem = ensureItem(id);
+    if (pItem){ pItem.price = parseInt(el.value, 10) || 0; updateTotal(); }
+  }
+});
+
+$("previewBtn").addEventListener("click", showPreview);
+$("copyQuoteBtn").addEventListener("click", copyQuote);
+$("copyDetailBtn").addEventListener("click", copyDetail);
+$("modalCopyQuote").addEventListener("click", copyQuote);
+$("modalCopyDetail").addEventListener("click", copyDetail);
+$("previewDone").addEventListener("click", closePreview);
+$("previewModal").addEventListener("click", function(e){
+  if (e.target === this) closePreview();
+});
+$("greetBtn").addEventListener("click", generateGreeting);
+$("greetingCopy").addEventListener("click", function(){
+  copyText($("greetingBox").textContent, "問候語已複製");
+});
+$("resetBtn").addEventListener("click", function(){
+  $("confirmModal").classList.add("show");
+});
+$("confirmCancel").addEventListener("click", function(){
+  $("confirmModal").classList.remove("show");
+});
+$("confirmReset").addEventListener("click", function(){
+  $("confirmModal").classList.remove("show");
+  clearAll();
+});
+document.addEventListener("keydown", function(e){
+  if (e.key === "Escape"){
+    closePreview();
+    $("confirmModal").classList.remove("show");
+  }
+});
+
+/* ---------------- 啟動 ---------------- */
+setProducts(rowsToProducts(FALLBACK_ROWS));
+syncFromSheet(false);
+</script>
+</body>
+</html>
